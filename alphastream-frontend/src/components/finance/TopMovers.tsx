@@ -26,13 +26,7 @@ export function TopMovers() {
 
         setGainers(data.gainers || []);
         setLosers(data.losers || []);
-
-        const allStocksResponse = await fetch(`${API_BASE_URL}/api/universe/core`);
-        const allStocks = await allStocksResponse.json();
-        const sortedByVolume = [...allStocks]
-          .sort((a, b) => (b.volume ?? 0) - (a.volume ?? 0))
-          .slice(0, 10);
-        setVolumeLeaders(sortedByVolume);
+        setVolumeLeaders(data.actives || data.volume || []);
       } catch (error) {
         console.error("Error fetching top movers:", error);
       } finally {

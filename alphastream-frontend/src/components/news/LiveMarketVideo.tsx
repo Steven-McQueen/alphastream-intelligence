@@ -68,48 +68,91 @@ export function LiveMarketVideo() {
     createdRef.current = true;
     let cancelled = false;
 
-    loadYouTubeApi().then(() => {
-      if (cancelled || !window.YT?.Player) return;
-      const origin = window.location.origin;
-      LIVE_STREAMS.forEach((stream, i) => {
-        let usedFallback = false;
-        const player = new window.YT!.Player(`yt-player-${stream.id}`, {
-          videoId: stream.id,
-          width: '100%',
-          height: '100%',
-          playerVars: {
-            autoplay: 1,
-            mute: 1,
-            controls: 0,
-            modestbranding: 1,
-            rel: 0,
-            playsinline: 1,
-            iv_load_policy: 3,
-            disablekb: 1,
-            fs: 0,
-            origin,
-          },
-          events: {
-            onReady: (event) => {
-              event.target.mute();
-              event.target.playVideo();
-            },
-            onError: (event) => {
-              // Dead or rotated stream ID: retry once with the fallback stream.
-              if (stream.fallbackId && !usedFallback) {
-                usedFallback = true;
-                event.target.loadVideoById(stream.fallbackId);
-              }
-            },
-          },
+    const mountPlayers = () => {
+      loadYouTubeApi().then(() => {
+        if (cancelled || !window.YT?.Player) return;
+        const origin = window.location.origin;
+        LIVE_STREAMS.forEach((stream, i) => {
+          const el = document.getElementById(`yt-player-${stream.id}`);
+          if (!el) return;
+          let usedFallback = false;
+          try {
+            const player = new window.YT!.Player(el, {
+              videoId: stream.id,
+              width: '100%',
+              height: '100%',
+              playerVars: {
+                autoplay: 1,
+                mute: 1,
+                controls: 0,
+                modestbranding: 1,
+                rel: 0,
+                playsinline: 1,
+                iv_load_policy: 3,
+                disablekb: 1,
+                fs: 0,
+                origin,
+              },
+              events: {
+                onReady: (event) => {
+                  event.target.mute();
+                  event.target.playVideo();
+                  const maybeQuality = event.target as YTPlayer & {
+                    setPlaybackQuality?: (q: string) => void;
+                  };
+                  maybeQuality.setPlaybackQuality?.('small');
+                },
+                onError: (event) => {
+                  if (stream.fallbackId && !usedFallback) {
+                    usedFallback = true;
+                    try {
+                      event.target.loadVideoById(stream.fallbackId);
+                    } catch {
+                      /* ignore dead fallback */
+                    }
+                  }
+                },
+              },
+            });
+            playersRef.current[i] = player;
+          } catch (err) {
+            console.error('YouTube player failed to mount', stream.id, err);
+          }
         });
-        playersRef.current[i] = player;
       });
-    });
+    };
+
+    // Only decode the two live streams once the block is on screen, so opening
+    // other pages never pays the GPU cost, and a failed player cannot blank the app.
+    const firstId = `yt-player-${LIVE_STREAMS[0].id}`;
+    const target = document.getElementById(firstId);
+    let observer: IntersectionObserver | null = null;
+    if (target && 'IntersectionObserver' in window) {
+      observer = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((e) => e.isIntersecting)) {
+            observer?.disconnect();
+            observer = null;
+            mountPlayers();
+          }
+        },
+        { rootMargin: '80px' },
+      );
+      observer.observe(target);
+    } else {
+      mountPlayers();
+    }
 
     return () => {
       cancelled = true;
-      playersRef.current.forEach((p) => p?.destroy?.());
+      observer?.disconnect();
+      playersRef.current.forEach((p) => {
+        try {
+          p?.destroy?.();
+        } catch {
+          /* player may already be gone */
+        }
+      });
       playersRef.current = [];
       createdRef.current = false;
     };

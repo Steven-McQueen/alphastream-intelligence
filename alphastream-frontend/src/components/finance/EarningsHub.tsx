@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { API_BASE_URL } from '@/config/api';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import {
   Select,
   SelectContent,
@@ -18,11 +17,20 @@ import { cn } from '@/lib/utils';
 type EarningsFilter = 'upcoming' | 'recent';
 type DateFilter = 'today' | 'week';
 
+interface EarningsRow {
+  ticker: string;
+  report_date?: string;
+  company_name?: string;
+  eps_estimate?: number | null;
+  last_surprise?: number | null;
+  tag?: string;
+}
+
 export function EarningsHub() {
   const navigate = useNavigate();
   const [filter, setFilter] = useState<EarningsFilter>('upcoming');
   const [dateFilter, setDateFilter] = useState<DateFilter>('week');
-  const [earnings, setEarnings] = useState<any[]>([]);
+  const [earnings, setEarnings] = useState<EarningsRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [total, setTotal] = useState(0);
   const [pageSize, setPageSize] = useState(8);
@@ -84,25 +92,22 @@ export function EarningsHub() {
         <div className="flex items-center justify-between">
           <CardTitle className="text-lg font-semibold text-foreground" style={{ fontFamily: 'var(--font-page-heading)' }}>Earnings Hub</CardTitle>
           <div className="flex items-center gap-3">
-            <ToggleGroup
-              type="single"
-              value={filter}
-              onValueChange={(v) => v && setFilter(v as EarningsFilter)}
-              className="h-7"
-            >
-              <ToggleGroupItem
-                value="upcoming"
-                className="h-6 px-2.5 text-xs data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
-              >
-                Upcoming
-              </ToggleGroupItem>
-              <ToggleGroupItem
-                value="recent"
-                className="h-6 px-2.5 text-xs data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
-              >
-                Recent
-              </ToggleGroupItem>
-            </ToggleGroup>
+            <div className="flex gap-0.5 rounded-lg bg-muted p-0.5">
+              {([['upcoming', 'Upcoming'], ['recent', 'Recent']] as const).map(([val, labelText]) => (
+                <button
+                  key={val}
+                  onClick={() => setFilter(val)}
+                  className={cn(
+                    'rounded-md px-2.5 py-1 text-xs font-medium transition-colors',
+                    filter === val
+                      ? 'bg-secondary text-foreground shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground'
+                  )}
+                >
+                  {labelText}
+                </button>
+              ))}
+            </div>
             <Select value={dateFilter} onValueChange={(v) => setDateFilter(v as DateFilter)}>
               <SelectTrigger className="w-28 h-7 text-xs bg-background">
                 <SelectValue />

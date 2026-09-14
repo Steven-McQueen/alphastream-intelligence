@@ -66,12 +66,14 @@ export function MarketProvider({ children }: { children: React.ReactNode }) {
         fetch(`${API_BASE}/api/market/sectors`).then((res) => res.json()),
       ]);
 
-      const mappedIndices = (indicesData || []).map((index: any) => ({
+      const mappedIndices = (Array.isArray(indicesData) ? indicesData : []).map((index: any) => ({
         symbol: index.symbol,
         name: index.name,
-        value: index.value ?? 0,
-        change: index.change ?? 0,
-        changePercent: index.change_percent ?? index.change_pct ?? 0,
+        value: Number.isFinite(Number(index.value)) ? Number(index.value) : 0,
+        change: Number.isFinite(Number(index.change)) ? Number(index.change) : 0,
+        changePercent: Number.isFinite(Number(index.change_percent ?? index.change_pct))
+          ? Number(index.change_percent ?? index.change_pct)
+          : 0,
       }));
 
       const mappedIndicators = (indicatorsData || []).map((indicator: any) => {

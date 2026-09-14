@@ -5,6 +5,7 @@ Hybrid Data Importer
 - Sector + movers calculated locally
 """
 
+import math
 import time
 from datetime import datetime
 from typing import Dict, List
@@ -261,9 +262,15 @@ def fetch_and_import_indices_from_yfinance() -> int:
             print(f"  Fetching {our_symbol}...", end=" ")
             ticker = yf.Ticker(yf_symbol)
             hist = ticker.history(period="1mo")
-            if len(hist) >= 2:
-                current = float(hist["Close"].iloc[-1])
-                previous = float(hist["Close"].iloc[-2])
+            # Weekend/holiday rows often come through as NaN Close; using
+            # iloc[-1] then writes NULL and wipes the last good quote.
+            closes = hist["Close"].dropna() if not hist.empty else hist
+            if len(closes) >= 2:
+                current = float(closes.iloc[-1])
+                previous = float(closes.iloc[-2])
+                if not (math.isfinite(current) and math.isfinite(previous) and previous != 0):
+                    print("[ERROR] Non-finite close; keeping previous quote")
+                    continue
                 change = current - previous
                 change_pct = (change / previous) * 100
                 db.insert_or_update_index(
@@ -276,7 +283,7 @@ def fetch_and_import_indices_from_yfinance() -> int:
                 print(f"[OK] {current:.2f} ({change_pct:+.2f}%)")
                 success_count += 1
             else:
-                print(f"[ERROR] Insufficient data (got {len(hist)} rows)")
+                print(f"[ERROR] Insufficient data (got {len(closes)} valid rows)")
         except Exception as e:
             print(f"[ERROR] Error: {e}")
 

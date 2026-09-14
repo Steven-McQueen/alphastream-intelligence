@@ -9,8 +9,10 @@ export function MacroIndicators() {
   const { data: tickerItems } = useGlobalTicker();
 
   const formatValue = (value: number, unit: string) => {
-    if (unit === '%') return `${value.toFixed(2)}%`;
-    return value.toFixed(2);
+    const n = Number(value);
+    if (!Number.isFinite(n)) return '—';
+    if (unit === '%') return `${n.toFixed(2)}%`;
+    return n.toFixed(2);
   };
 
   const getChangeIcon = (change: number) => {
@@ -65,7 +67,7 @@ export function MacroIndicators() {
                   <span className="text-lg font-mono font-semibold">
                     {formatValue(indicator.value, indicator.unit)}
                   </span>
-                  {indicator.change !== 0 && (
+                  {indicator.change !== 0 && Number.isFinite(indicator.change) && (
                     <span
                       className={cn(
                         'text-xs font-mono',
@@ -108,9 +110,11 @@ export function MacroIndicators() {
                 </div>
                 <div className="flex items-baseline gap-2">
                   <span className="text-lg font-mono font-semibold">
-                    ${item.value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    {Number.isFinite(item.value)
+                      ? `$${item.value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                      : '—'}
                   </span>
-                  {item.change !== 0 && (
+                  {item.change !== 0 && Number.isFinite(item.change) && (
                     <span
                       className={cn(
                         'text-xs font-mono',

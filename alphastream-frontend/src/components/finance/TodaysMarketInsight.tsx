@@ -286,7 +286,6 @@ export function TodaysMarketInsight() {
   // the device timezone), derived from the absolute generation timestamp.
   // Falls back to the server-formatted strings if no timestamp is present.
   const localized = formatBriefMeta(data?.generated_at, timeZone);
-  const displayDate = localized?.date ?? meta.date;
   const displayUpdated = localized?.updated ?? meta.updated;
 
   // Market Drivers sits beside the opening summary; the rest become dropdowns.
@@ -335,14 +334,6 @@ export function TodaysMarketInsight() {
           </Tooltip>
         </div>
         <div className="flex items-center gap-2 text-xs text-dim">
-          {available && (
-            <span className="relative flex h-1.5 w-1.5" aria-hidden>
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-positive opacity-60" />
-              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-positive" />
-            </span>
-          )}
-          {displayDate && <span>{displayDate}</span>}
-          {displayDate && displayUpdated && <span className="text-dim/50">&middot;</span>}
           {displayUpdated && <span>{displayUpdated}</span>}
         </div>
       </div>

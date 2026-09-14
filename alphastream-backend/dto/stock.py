@@ -1,13 +1,23 @@
 """Shared stock DB-row -> API-response mappers."""
 
+import math
 from typing import Dict, Optional
+
+
+def _num(value):
+    """Coerce NaN/inf to None so JSON serialization cannot 500 the list endpoints."""
+    if value is None:
+        return None
+    if isinstance(value, float) and not math.isfinite(value):
+        return None
+    return value
 
 
 def stock_to_list_item(stock: dict) -> dict:
     """Map a stock DB row to the compact list format used by /universe/core and /universe/search."""
-    price = stock.get("price") or 0
-    revenue_ttm = stock.get("revenue_ttm") or 0
-    market_cap = stock.get("market_cap") or 0
+    price = _num(stock.get("price")) or 0
+    revenue_ttm = _num(stock.get("revenue_ttm")) or 0
+    market_cap = _num(stock.get("market_cap")) or 0
 
     price_to_sales = None
     if revenue_ttm and revenue_ttm > 0 and market_cap:
@@ -19,24 +29,24 @@ def stock_to_list_item(stock: dict) -> dict:
         "sector": stock["sector"],
         "industry": stock["industry"],
         "price": price,
-        "change1D": stock["change_1d"],
-        "change1W": stock["change_1w"],
-        "change1M": stock["change_1m"],
-        "change1Y": stock["change_1y"],
-        "volume": stock["volume"],
-        "peRatio": stock["pe_ratio"],
-        "eps": stock["eps"],
-        "dividendYield": stock["dividend_yield"],
+        "change1D": _num(stock["change_1d"]),
+        "change1W": _num(stock["change_1w"]),
+        "change1M": _num(stock["change_1m"]),
+        "change1Y": _num(stock["change_1y"]),
+        "volume": _num(stock["volume"]),
+        "peRatio": _num(stock["pe_ratio"]),
+        "eps": _num(stock["eps"]),
+        "dividendYield": _num(stock["dividend_yield"]),
         "marketCap": market_cap,
-        "netProfitMargin": stock["net_profit_margin"],
-        "grossMargin": stock["gross_margin"],
-        "roe": stock["roe"],
+        "netProfitMargin": _num(stock["net_profit_margin"]),
+        "grossMargin": _num(stock["gross_margin"]),
+        "roe": _num(stock["roe"]),
         "revenue": revenue_ttm,
-        "beta": stock["beta"],
-        "sharesOutstanding": stock.get("shares_outstanding"),
-        "debtToEquity": stock.get("debt_to_equity"),
-        "priceToSales": price_to_sales,
-        "institutionalOwnership": stock["institutional_ownership"],
+        "beta": _num(stock["beta"]),
+        "sharesOutstanding": _num(stock.get("shares_outstanding")),
+        "debtToEquity": _num(stock.get("debt_to_equity")),
+        "priceToSales": _num(price_to_sales),
+        "institutionalOwnership": _num(stock["institutional_ownership"]),
         "yearFounded": stock["year_founded"],
         "website": stock["website"],
         "updatedAt": stock["last_updated"],

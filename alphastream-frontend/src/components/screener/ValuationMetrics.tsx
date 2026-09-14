@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Loader2 } from "lucide-react";
 import { API_BASE_URL } from "@/config/api";
+import { OverviewSection } from "./OverviewSection";
 
 interface ValuationMetricsProps {
   ticker: string;
@@ -11,11 +12,34 @@ interface MetricCardProps {
   value: string;
 }
 
+interface KeyMetricsData {
+  enterpriseValue?: number;
+  freeCashFlowYield?: number;
+  earningsYield?: number;
+  returnOnEquity?: number;
+  netDebtToEBITDA?: number;
+  currentRatio?: number;
+}
+
+interface RatiosData {
+  priceToEarningsRatio?: number;
+  priceToFreeCashFlowRatio?: number;
+  priceToEarningsGrowthRatio?: number;
+  dividendYield?: number;
+  debtToEquityRatio?: number;
+}
+
+interface IncomeData {
+  operatingIncome?: number;
+  epsDiluted?: number;
+  revenue?: number;
+}
+
 function MetricCard({ label, value }: MetricCardProps) {
   return (
     <div className="flex flex-col gap-1 p-3 rounded-lg bg-muted/40 border border-border/50">
-      <span className="text-xs text-muted-foreground truncate">{label}</span>
-      <span className="text-sm font-semibold text-foreground font-mono">{value}</span>
+      <span className="text-xs text-dim truncate">{label}</span>
+      <span className="text-sm font-semibold text-foreground font-mono-numbers tabular-nums">{value}</span>
     </div>
   );
 }
@@ -36,8 +60,8 @@ function formatCurrency(v: number | null | undefined): string {
 }
 
 export function ValuationMetrics({ ticker }: ValuationMetricsProps) {
-  const [metrics, setMetrics] = useState<any>(null);
-  const [ratios, setRatios] = useState<any>(null);
+  const [metrics, setMetrics] = useState<KeyMetricsData | null>(null);
+  const [ratios, setRatios] = useState<RatiosData | null>(null);
   const [evToEbit, setEvToEbit] = useState<number | null>(null);
   const [epsDiluted, setEpsDiluted] = useState<number | null>(null);
   const [revenueGrowth, setRevenueGrowth] = useState<number | null>(null);
@@ -54,7 +78,7 @@ export function ValuationMetrics({ ticker }: ValuationMetricsProps) {
           fetch(`${API_BASE_URL}/api/stock/${ticker}/financials/ratios?period=annual&limit=1`),
         ]);
 
-        let incomeData: any[] = [];
+        let incomeData: IncomeData[] = [];
         if (incomeRes.ok) {
           incomeData = await incomeRes.json();
         }
@@ -110,22 +134,18 @@ export function ValuationMetrics({ ticker }: ValuationMetricsProps) {
 
   if (loading) {
     return (
-      <div className="bg-card border border-border rounded-xl p-6">
+      <OverviewSection title="Valuation" kicker="Fundamentals">
         <div className="flex items-center justify-center h-20">
           <Loader2 className="w-5 h-5 animate-spin text-dim" />
         </div>
-      </div>
+      </OverviewSection>
     );
   }
 
   if (!metrics && !ratios) return null;
 
   return (
-    <div className="bg-card border border-border rounded-xl p-6">
-      <h3 className="text-lg font-semibold text-foreground mb-4 tracking-tight">
-        Valuation
-      </h3>
-
+    <OverviewSection title="Valuation" kicker="Fundamentals">
       <div className="grid grid-cols-4 gap-3 mb-4">
         <MetricCard label="P/E Ratio" value={formatRatio(ratios?.priceToEarningsRatio)} />
         <MetricCard label="P/FCF Ratio" value={formatRatio(ratios?.priceToFreeCashFlowRatio)} />
@@ -146,6 +166,6 @@ export function ValuationMetrics({ ticker }: ValuationMetricsProps) {
         <MetricCard label="D/E" value={formatRatio(ratios?.debtToEquityRatio)} />
         <MetricCard label="Current Ratio" value={formatRatio(metrics?.currentRatio)} />
       </div>
-    </div>
+    </OverviewSection>
   );
 }

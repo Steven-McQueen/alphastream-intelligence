@@ -8,6 +8,7 @@ from fastapi import APIRouter, HTTPException
 from database.db_manager import db
 from models import MarketNewsItem
 from services.news_importer import refresh_general_news, refresh_newsapi_categories, refresh_ticker_news
+from services.response_cache import ttl_cache
 
 router = APIRouter(prefix="/api/news")
 
@@ -44,6 +45,7 @@ def _news_row_to_rich(row: dict) -> dict:
 
 
 @router.get("", response_model=List[MarketNewsItem])
+@ttl_cache(seconds=60)
 def news(category: str = "general"):
     try:
         articles = db.get_news_general(limit=20)
@@ -57,6 +59,7 @@ def news(category: str = "general"):
 
 
 @router.get("/general")
+@ttl_cache(seconds=60)
 def general_news(limit: int = 20):
     """Backward-compatible general news endpoint (cached merged feed)."""
     try:
@@ -72,6 +75,7 @@ def general_news(limit: int = 20):
 
 
 @router.get("/feed")
+@ttl_cache(seconds=60)
 def newsroom_feed(category: str = "all", limit: int = 60):
     """Category-aware newsroom feed (merged FMP + NewsAPI cache)."""
     try:

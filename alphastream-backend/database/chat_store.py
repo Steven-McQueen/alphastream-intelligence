@@ -34,7 +34,15 @@ def _get_engine():
             pool_size=3,
             max_overflow=5,
             pool_recycle=1800,
+            pool_pre_ping=True,  # Detect/replace dead connections before use
             echo=False,
+            connect_args={
+                "keepalives": 1,
+                "keepalives_idle": 30,
+                "keepalives_interval": 10,
+                "keepalives_count": 5,
+                "options": "-c idle_in_transaction_session_timeout=300000",
+            },
         )
     return _engine
 
