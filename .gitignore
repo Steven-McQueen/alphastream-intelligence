@@ -1,3 +1,22 @@
 # Local Claude Code config (permissions etc.) — not shared
 .claude/settings.json
 .claude/settings.local.json
+
+# Local Claude Code runtime files
+.claude/*.lock
+
+# Secrets (any folder); keep example templates
+.env
+.env.*
+!.env.example
+
+# Dependencies and virtual environments
+node_modules/
+.venv/
+venv/
+
+# Local databases and caches
+*.db
+*.sqlite
+*.sqlite3
+__pycache__/
